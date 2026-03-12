@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, 
@@ -15,7 +16,9 @@ import {
   Info,
   Menu,
   Plus,
-  Minus
+  Minus,
+  Sparkles,
+  Crown
 } from 'lucide-react';
 import BrandLogo from './components/BrandLogo';
 import ProductCard from './components/ProductCard';
@@ -25,15 +28,20 @@ import CartDrawer from './components/CartDrawer';
 import Toast from './components/Toast';
 import { fetchJewelleryData } from './services/jewelleryApi';
 
-export default function App() {
+// Main app content that uses router hooks
+function AppContent() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  
   const [jewelleryData, setJewelleryData] = useState([]);
-  const [activeTab, setActiveTab] = useState('featured');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+  const useImageLogo = true;
   
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState({
@@ -43,9 +51,25 @@ export default function App() {
     material: 'All'
   });
 
+  // Get active tab from URL path
+  const getActiveTabFromPath = () => {
+    const path = location.pathname;
+    if (path === '/' || path === '/featured') return 'featured';
+    if (path === '/bespoke') return 'designs';
+    if (path === '/contact') return 'contact';
+    return 'featured';
+  };
+
+  const [activeTab, setActiveTab] = useState(getActiveTabFromPath());
+
   useEffect(() => {
     fetchJewelleryData().then(data => setJewelleryData(data));
   }, []);
+
+  // Sync active tab with URL path
+  useEffect(() => {
+    setActiveTab(getActiveTabFromPath());
+  }, [location.pathname]);
 
   const activeFilterCount = Object.entries(filters).filter(([, val]) => val !== 'All').length;
 
@@ -57,15 +81,9 @@ export default function App() {
       const matchesGender = filters.gender === 'All' || item.gender === filters.gender;
       const matchesMaterial = filters.material === 'All' || item.material.includes(filters.material);
       
-      let matchesPrice = true;
-      if (filters.priceRange === 'low') matchesPrice = item.price < 2000;
-      if (filters.priceRange === 'mid') matchesPrice = item.price >= 2000 && item.price <= 5000;
-      if (filters.priceRange === 'high') matchesPrice = item.price > 5000;
-
-      const baseFilter = activeTab === 'featured' ? item.featured : true;
-      return baseFilter && matchesSearch && matchesCat && matchesGender && matchesMaterial && matchesPrice;
+      return matchesSearch && matchesCat && matchesGender && matchesMaterial;
     });
-  }, [jewelleryData, searchTerm, filters, activeTab]);
+  }, [jewelleryData, searchTerm, filters]);
 
   const addToCart = (product) => {
     const existingItem = cart.find(item => item.id === product.id);
@@ -111,29 +129,39 @@ export default function App() {
 
   const handleProductClick = (product) => {
     setSelectedProduct(product);
+    navigate(`/product/${product.id}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleTabChange = (tab) => {
+    setSelectedProduct(null);
+    setActiveTab(tab);
+    
+    // Navigate to corresponding URL
+    if (tab === 'featured') navigate('/');
+    else if (tab === 'designs') navigate('/bespoke');
+    else if (tab === 'contact') navigate('/contact');
   };
 
   return (
     <div className="min-h-screen bg-[#faf9f6] text-slate-800 font-sans selection:bg-[#064e3b] selection:text-white transition-colors duration-500">
-      
       {/* NAVIGATION */}
       <nav className="fixed top-0 w-full z-50 bg-[#064e3b]/95 backdrop-blur-lg border-b border-emerald-900/10 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 md:px-8 h-20 flex items-center justify-between">
-          <div onClick={() => {setActiveTab('featured'); setSelectedProduct(null);}}>
-            <BrandLogo light />
+          <div onClick={() => {handleTabChange('featured');}}>
+            <BrandLogo light useImage={useImageLogo} />
           </div>
           
           <div className="hidden lg:flex items-center gap-12">
             {['featured', 'designs', 'contact'].map((tab) => (
               <button 
                 key={tab}
-                onClick={() => {setActiveTab(tab); setSelectedProduct(null);}}
-                className={`text-xs tracking-widest uppercase font-semibold transition-all duration-300 ${
+                onClick={() => handleTabChange(tab)}
+                className={`font-medium transition-colors ${
                   activeTab === tab ? 'text-amber-300' : 'text-emerald-50/70 hover:text-emerald-50'
                 }`}
               >
-                {tab === 'featured' ? 'Curated' : tab === 'designs' ? 'Bespoke' : 'Atelier'}
+                {tab === 'featured' ? 'Featured' : tab === 'designs' ? 'Bespoke' : 'Contact Us'}
                 {activeTab === tab && <motion.div layoutId="navline" className="h-0.5 bg-amber-300 mt-1" />}
               </button>
             ))}
@@ -148,7 +176,7 @@ export default function App() {
                 </span>
               )}
             </button>
-            <button className="lg:hidden text-white p-2" aria-label="Menu">
+            <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden text-white p-2" aria-label="Menu">
               <Menu className="w-6 h-6" />
             </button>
           </div>
@@ -170,106 +198,203 @@ export default function App() {
         filters={filters} 
         setFilters={setFilters} 
       />
+      
+      {/* MOBILE MENU */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <>
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }} 
+              onClick={() => setIsMobileMenuOpen(false)} 
+              className="fixed inset-0 bg-emerald-950/40 backdrop-blur-sm z-[130]" 
+            />
+            <motion.div 
+              initial={{ x: '-100%', opacity: 0 }} 
+              animate={{ x: 0, opacity: 1 }} 
+              exit={{ x: '-100%', opacity: 0 }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              className="fixed left-0 top-0 h-full w-full max-w-sm bg-white z-[140] shadow-2xl flex flex-col"
+            >
+              {/* MOBILE MENU HEADER */}
+              <div className="relative bg-gradient-to-r from-[#064e3b] to-emerald-800 px-6 pt-6 pb-8">
+                <div className="absolute top-4 right-4">
+                  <button 
+                    onClick={() => setIsMobileMenuOpen(false)} 
+                    className="w-10 h-10 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center transition-all group"
+                  >
+                    <X className="w-5 h-5 text-white group-hover:rotate-90 transition-transform duration-300" />
+                  </button>
+                </div>
+                
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-12 h-12 bg-amber-400/20 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-amber-400/30">
+                    <Crown className="w-6 h-6 text-amber-300" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-3xl text-white mb-1">CHARVI'S</h3>
+                    <p className="text-emerald-100 text-sm font-medium">Fine Jewellery</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* MOBILE MENU ITEMS */}
+              <div className="flex-1 overflow-y-auto px-6 py-6 space-y-2">
+                {['featured', 'designs', 'contact'].map((tab) => (
+                  <button 
+                    key={tab}
+                    onClick={() => {
+                      handleTabChange(tab); 
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className={`w-full py-4 px-4 rounded-2xl font-medium transition-all text-left ${
+                      activeTab === tab 
+                        ? 'bg-emerald-100 text-emerald-900 border-2 border-emerald-200' 
+                        : 'text-slate-700 hover:bg-slate-50 border-2 border-transparent'
+                    }`}
+                  >
+                    {tab === 'featured' ? 'Featured Collection' : tab === 'designs' ? 'Bespoke Designs' : 'Contact Us'}
+                  </button>
+                ))}
+              </div>
+
+              {/* MOBILE MENU FOOTER */}
+              <div className="px-6 py-6 border-t border-slate-100">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 text-slate-600">
+                    <Phone className="w-4 h-4" />
+                    <span className="text-sm">+91 22 2444 8888</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600">
+                    <Mail className="w-4 h-4" />
+                    <span className="text-sm">contact@charvijewellery.com</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600">
+                    <MapPin className="w-4 h-4" />
+                    <span className="text-sm">Marine Drive, Mumbai</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* MAIN CONTENT */}
       <main className="pt-24 pb-20">
-        <AnimatePresence mode="wait">
-          {selectedProduct ? (
-            <ProductDetailView 
-              key="detail" 
-              product={selectedProduct} 
-              onBack={() => setSelectedProduct(null)} 
-              onAdd={addToCart}
-              cart={cart}
-            />
-          ) : (
-            <motion.div 
-              key="grid"
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }}
-            >
-              {/* SEARCH SECTION */}
-              <div className="max-w-5xl mx-auto px-4 mt-12 mb-16">
-                <div className="text-center mb-12">
-                  <motion.h1 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="font-serif text-4xl md:text-6xl text-[#064e3b] mb-4"
-                  >
-                    {activeTab === 'featured' ? 'A Legacy of Radiant Artistry' : 'The Bespoke Collection'}
-                  </motion.h1>
-                  <p className="text-sm tracking-[0.4em] uppercase text-emerald-800/60 font-medium">Where every piece tells a story</p>
-                  <div className="w-16 h-[1px] bg-amber-400 mx-auto mt-6" />
+        <Routes>
+          <Route path="/product/:id" element={
+            selectedProduct ? (
+              <ProductDetailView 
+                key="detail" 
+                product={selectedProduct} 
+                onBack={() => {
+                  setSelectedProduct(null);
+                  navigate(-1);
+                }} 
+                onAdd={addToCart}
+                cart={cart}
+              />
+            ) : <div>Product not found</div>
+          } />
+          
+          <Route path="/contact" element={
+            <div className="max-w-6xl mx-auto px-6 py-16">
+              <h1 className="font-serif text-5xl md:text-7xl text-[#064e3b] mb-6 text-center">Get in Touch</h1>
+              <p className="text-lg text-slate-600 mb-8 text-center max-w-2xl mx-auto">We invite you to experience the artistry of Charvi's fine jewellery.</p>
+              <div className="w-20 h-1 bg-amber-400 mx-auto mb-16" />
+              
+              <div className="grid md:grid-cols-2 gap-12 mb-16">
+                <div className="bg-white rounded-[3rem] p-10 shadow-xl">
+                  <h3 className="font-serif text-2xl text-emerald-950 mb-6">Contact Us</h3>
+                  <div className="space-y-4 text-slate-600">
+                    <p className="flex items-center gap-3">
+                      <Phone className="w-4 h-4" />
+                      +91 22 2444 8888
+                    </p>
+                    <p className="flex items-center gap-3">
+                      <Mail className="w-4 h-4" />
+                      contact@charvijewellery.com
+                    </p>
+                    <p className="flex items-center gap-3">
+                      <MapPin className="w-4 h-4" />
+                      Level 4, The Royal Promenade, Marine Drive, Mumbai, 400020
+                    </p>
+                  </div>
                 </div>
 
-                <div className="relative group max-w-2xl mx-auto">
-                  <div className="absolute inset-y-0 left-6 flex items-center">
-                    <Search className="w-5 h-5 text-slate-300 group-focus-within:text-emerald-700" />
+                <div className="bg-white rounded-[3rem] p-10 shadow-xl">
+                  <h3 className="font-serif text-2xl text-emerald-950 mb-6">Our Services</h3>
+                  <div className="space-y-4 text-slate-600">
+                    <p><strong>Private Viewings:</strong> By appointment only</p>
+                    <p><strong>Custom Design:</strong> Bespoke jewellery creation</p>
+                    <p><strong>Expert Consultation:</strong> Personalized styling sessions</p>
+                    <p><strong>After Care:</strong> Lifetime maintenance service</p>
                   </div>
-                  <input 
-                    type="text"
-                    placeholder="Search by name, category or material..."
-                    className="w-full bg-white border border-slate-100 rounded-2xl py-5 pl-16 pr-20 text-lg shadow-sm focus:shadow-xl focus:ring-1 focus:ring-emerald-100 outline-none transition-all placeholder:text-slate-300"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                  <button 
-                    onClick={() => setIsFilterOpen(true)}
-                    className={`absolute inset-y-2 right-2 px-6 rounded-xl flex items-center gap-2 transition-all ${
-                      activeFilterCount > 0 ? 'bg-[#064e3b] text-white shadow-lg' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Filter className="w-4 h-4" />
-                    <span className="hidden sm:inline text-sm font-semibold">Refine</span>
-                    {activeFilterCount > 0 && (
-                      <span className="bg-amber-400 text-emerald-950 text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold">
-                        {activeFilterCount}
-                      </span>
-                    )}
-                  </button>
                 </div>
               </div>
-
-              {/* PRODUCT GRID */}
+            </div>
+          } />
+          
+          <Route path="/bespoke" element={
+            <div className="px-4 md:px-8 mt-8 mb-12">
+              <h1 className="font-serif text-3xl md:text-5xl text-[#064e3b] mb-4 text-center">The Bespoke Collection</h1>
+              <p className="text-xs md:text-sm tracking-[0.4em] uppercase text-emerald-800/60 font-medium text-center mb-8">Where every piece tells a story</p>
+              
               <div className="max-w-7xl mx-auto px-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
-                  {filteredProducts.map((p, i) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+                  {filteredProducts.filter(p => !p.featured).map((p, i) => (
                     <ProductCard key={p.id} product={p} index={i} onClick={() => handleProductClick(p)} />
                   ))}
-                  {filteredProducts.length === 0 && (
-                    <div className="text-center py-40 bg-white/50 rounded-[3rem] border border-dashed border-slate-200">
+                  {filteredProducts.filter(p => !p.featured).length === 0 && (
+                    <div className="col-span-full text-center py-20">
                       <Info className="w-12 h-12 mx-auto text-slate-200 mb-4" />
-                      <p className="text-slate-400 font-medium italic">No treasures found matching your criteria.</p>
+                      <p className="text-slate-400">No bespoke pieces found.</p>
                     </div>
                   )}
                 </div>
-                {filteredProducts.length === 0 && (
-                  <div className="text-center py-40 bg-white/50 rounded-[3rem] border border-dashed border-slate-200">
-                    <Info className="w-12 h-12 mx-auto text-slate-200 mb-4" />
-                    <p className="text-slate-400 font-medium italic">No treasures found matching your criteria.</p>
-                  </div>
-                )}
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+          } />
+          
+          <Route path="/" element={
+            <div className="px-4 md:px-8 mt-8 mb-12">
+              <h1 className="font-serif text-3xl md:text-5xl text-[#064e3b] mb-4 text-center">A Legacy of Radiant Artistry</h1>
+              <p className="text-xs md:text-sm tracking-[0.4em] uppercase text-emerald-800/60 font-medium text-center mb-8">Where every piece tells a story</p>
+              
+              <div className="max-w-7xl mx-auto px-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+                  {filteredProducts.filter(p => p.featured).map((p, i) => (
+                    <ProductCard key={p.id} product={p} index={i} onClick={() => handleProductClick(p)} />
+                  ))}
+                  {filteredProducts.filter(p => p.featured).length === 0 && (
+                    <div className="col-span-full text-center py-20">
+                      <Info className="w-12 h-12 mx-auto text-slate-200 mb-4" />
+                      <p className="text-slate-400">No featured pieces found.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          } />
+        </Routes>
       </main>
 
-      <footer className="bg-[#022c22] text-white py-24 mt-20">
+      <footer className="bg-[#022c22] text-white py-16 md:py-24 mt-12 md:mt-20">
         <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-3 gap-16">
           <div className="space-y-6">
-            <BrandLogo light />
+            <BrandLogo light useImage={useImageLogo} />
             <p className="text-emerald-50/40 text-sm leading-relaxed max-w-xs">
               Meticulously handcrafted since 1994. We celebrate the intersection of heritage techniques and contemporary brilliance.
             </p>
           </div>
           <div className="space-y-6">
-            <h4 className="text-amber-400 uppercase tracking-widest text-[10px] font-bold">The Atelier</h4>
+            <h4 className="text-amber-400 uppercase tracking-widest text-[10px] font-bold">Get in Touch</h4>
             <div className="flex flex-col gap-3 text-sm text-emerald-50/60">
-              <a href="#" className="hover:text-amber-200 transition-colors">Bespoke Design Journey</a>
-              <a href="#" className="hover:text-amber-200 transition-colors">Sourcing Ethos</a>
-              <a href="#" className="hover:text-amber-200 transition-colors">Private Viewings</a>
+              <a href="#" onClick={(e) => {e.preventDefault(); handleTabChange('contact');}} className="hover:text-amber-200 transition-colors">Schedule Consultation</a>
+              <a href="#" onClick={(e) => {e.preventDefault(); handleTabChange('contact');}} className="hover:text-amber-200 transition-colors">Visit Our Atelier</a>
+              <a href="#" onClick={(e) => {e.preventDefault(); handleTabChange('contact');}} className="hover:text-amber-200 transition-colors">Private Viewings</a>
             </div>
           </div>
           <div className="space-y-6">
@@ -288,5 +413,14 @@ export default function App() {
         onClose={() => setShowToast(false)} 
       />
     </div>
+  );
+}
+
+// Main App component with Router wrapper
+export default function App() {
+  return (
+    <Router>
+      <AppContent />
+    </Router>
   );
 }

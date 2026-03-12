@@ -20,17 +20,17 @@ const ProductDetailView = ({ product, onBack, onAdd, cart }) => {
     >
       <button 
         onClick={onBack}
-        className="flex items-center gap-3 text-slate-400 hover:text-emerald-800 mb-10 group"
+        className="flex items-center gap-3 text-slate-400 hover:text-emerald-800 mb-6 md:mb-10 group"
       >
         <div className="p-2 rounded-full border border-slate-100 group-hover:border-emerald-200 transition-all">
-          <ChevronLeft className="w-5 h-5" />
+          <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
         </div>
         <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Return to Gallery</span>
       </button>
 
-      <div className="grid lg:grid-cols-12 gap-20">
-        <div className="lg:col-span-7 space-y-8">
-          <div className="relative aspect-[4/5] bg-white rounded-[4rem] overflow-hidden shadow-2xl">
+      <div className="grid lg:grid-cols-12 gap-8 md:gap-20">
+        <div className="lg:col-span-7 space-y-6 md:space-y-8">
+          <div className="relative aspect-[1/1] bg-white rounded-[2rem] md:rounded-[4rem] overflow-hidden shadow-xl md:shadow-2xl">
             <AnimatePresence mode="wait">
               <motion.img 
                 key={activeImg}
@@ -43,29 +43,29 @@ const ProductDetailView = ({ product, onBack, onAdd, cart }) => {
             </AnimatePresence>
             
             {product.images.length > 1 && (
-              <div className="absolute inset-y-0 w-full flex items-center justify-between px-8 pointer-events-none">
+              <div className="absolute inset-y-0 w-full flex items-center justify-between px-4 md:px-8 pointer-events-none">
                 <button 
                   onClick={() => setActiveImg(prev => (prev === 0 ? product.images.length - 1 : prev - 1))}
-                  className="pointer-events-auto p-5 bg-white/20 backdrop-blur-xl rounded-full text-white hover:bg-white hover:text-emerald-950 transition-all shadow-lg"
+                  className="pointer-events-auto p-3 md:p-5 bg-white/20 backdrop-blur-xl rounded-full text-white hover:bg-white hover:text-emerald-950 transition-all shadow-lg"
                 >
-                  <ChevronLeft />
+                  <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
                 </button>
                 <button 
                   onClick={() => setActiveImg(prev => (prev === product.images.length - 1 ? 0 : prev + 1))}
-                  className="pointer-events-auto p-5 bg-white/20 backdrop-blur-xl rounded-full text-white hover:bg-white hover:text-emerald-950 transition-all shadow-lg"
+                  className="pointer-events-auto p-3 md:p-5 bg-white/20 backdrop-blur-xl rounded-full text-white hover:bg-white hover:text-emerald-950 transition-all shadow-lg"
                 >
-                  <ChevronRight />
+                  <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
                 </button>
               </div>
             )}
           </div>
 
-          <div className="flex gap-4 overflow-x-auto pb-4 px-2">
+          <div className="flex gap-3 md:gap-4 overflow-x-auto pb-4 px-2">
             {product.images.map((img, i) => (
               <button 
                 key={i}
                 onClick={() => setActiveImg(i)}
-                className={`w-28 h-28 rounded-3xl overflow-hidden border-2 transition-all flex-shrink-0 ${activeImg === i ? 'border-amber-400 ring-4 ring-amber-100 scale-105 shadow-xl' : 'border-transparent opacity-40 hover:opacity-100'}`}
+                className={`w-20 h-20 md:w-24 md:h-24 rounded-xl md:rounded-2xl overflow-hidden border-2 transition-all flex-shrink-0 ${activeImg === i ? 'border-amber-400 ring-4 ring-amber-100 scale-105 shadow-xl' : 'border-transparent opacity-40 hover:opacity-100'}`}
               >
                 <img src={img} className="w-full h-full object-cover" alt="" />
               </button>
@@ -73,29 +73,29 @@ const ProductDetailView = ({ product, onBack, onAdd, cart }) => {
           </div>
         </div>
 
-        <div className="lg:col-span-5 flex flex-col justify-center space-y-12">
+        <div className="lg:col-span-5 flex flex-col justify-center space-y-8 md:space-y-12">
           <div>
             <span className="text-amber-600 font-bold tracking-[0.4em] uppercase text-[10px] mb-4 block">Bespoke Masterpiece</span>
-            <h1 className="font-serif text-5xl md:text-6xl text-emerald-950 mb-6 leading-tight">{product.name}</h1>
-            <p className="text-4xl font-light text-emerald-800">${product.price.toLocaleString()}</p>
+            <h1 className="font-serif text-3xl md:text-5xl lg:text-6xl text-emerald-950 mb-4 md:mb-6 leading-tight">{product.name}</h1>
+            <p className="text-2xl md:text-4xl font-light text-emerald-800">${product.price.toLocaleString()}</p>
           </div>
 
-          <p className="text-slate-500 leading-relaxed text-lg font-light">
+          <p className="text-slate-500 leading-relaxed text-sm md:text-lg font-light">
             {product.description}
           </p>
 
-          <div className="grid grid-cols-2 gap-x-12 gap-y-8 pt-8 border-t border-slate-100">
+          <div className="grid grid-cols-2 gap-x-8 md:gap-x-12 gap-y-6 md:gap-y-8 pt-6 md:pt-8 border-t border-slate-100">
              <Spec label="Design Style" value={product.pattern} />
              <Spec label="Signature Metal" value={product.material} />
              <Spec label="Net Weight" value={product.grams} />
              <Spec label="Handcrafting" value={product.makingCharges} />
           </div>
 
-          <div className="pt-10 space-y-6">
+          <div className="pt-8 md:pt-10 space-y-4 md:space-y-6">
             <button 
               onClick={() => onAdd(product)}
               disabled={isMaxQuantityReached}
-              className={`w-full py-7 rounded-3xl font-bold text-lg shadow-2xl transition-all flex items-center justify-center gap-4 group ${
+              className={`w-full py-5 md:py-7 rounded-2xl md:rounded-3xl font-bold text-base md:text-lg shadow-2xl transition-all flex items-center justify-center gap-4 group ${
                 isMaxQuantityReached 
                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed' 
                   : 'bg-[#064e3b] text-emerald-50 hover:bg-emerald-900 hover:shadow-emerald-900/40'
@@ -103,12 +103,13 @@ const ProductDetailView = ({ product, onBack, onAdd, cart }) => {
             >
               {isMaxQuantityReached ? (
                 <>
-                  <Check className="w-5 h-5" />
-                  Maximum Quantity Added ({getCartItemQuantity()}/2)
+                  <Check className="w-4 h-4 md:w-5 md:h-5" />
+                  <span className="text-sm md:text-base">Maximum Quantity Added ({getCartItemQuantity()}/2)</span>
                 </>
               ) : (
                 <>
-                  Add to Royal Box <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
+                  <span className="text-sm md:text-base">Add to Royal Box</span>
+                  <ArrowRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-2 transition-transform" />
                 </>
               )}
             </button>

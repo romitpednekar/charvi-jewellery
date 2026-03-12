@@ -20,7 +20,7 @@ const Navigation = ({ activeTab, setActiveTab, setSelectedProduct, cart, setIsCa
                 activeTab === tab ? 'text-amber-300' : 'text-emerald-50/70 hover:text-emerald-50'
               }`}
             >
-              {tab === 'featured' ? 'Curated' : tab === 'designs' ? 'Bespoke' : 'Atelier'}
+              {tab === 'featured' ? 'Featured' : tab === 'designs' ? 'Bespoke' : 'Atelier'}
               {activeTab === tab && <motion.div layoutId="navline" className="h-0.5 bg-amber-300 mt-1" />}
             </button>
           ))}
