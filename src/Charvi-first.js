@@ -179,7 +179,7 @@ export default function App() {
                   activeTab === tab ? 'text-amber-300' : 'text-emerald-50/70 hover:text-emerald-50'
                 }`}
               >
-                {tab === 'featured' ? 'Curated' : tab === 'designs' ? 'Bespoke' : 'Atelier'}
+                {tab === 'featured' ? 'Featured' : tab === 'designs' ? 'Bespoke' : 'Atelier'}
                 {activeTab === tab && <motion.div layoutId="navline" className="h-0.5 bg-amber-300 mt-1" />}
               </button>
             ))}
@@ -555,7 +555,7 @@ function FilterModal({ isOpen, onClose, filters, setFilters }) {
              onClick={onClose}
              className="flex-[2] py-5 rounded-3xl bg-emerald-950 text-emerald-50 font-bold hover:bg-emerald-900 transition-colors shadow-xl"
            >
-             Show Curated Gallery
+             Show Featured Gallery
            </button>
         </div>
       </motion.div>

@@ -40,7 +40,7 @@ const CartDrawer = ({ isOpen, onClose, cart, setCart, updateCartQuantity, remove
                 </div>
                 <div>
                   <h3 className="font-serif text-3xl text-white mb-1">The Royal Box</h3>
-                  <p className="text-emerald-100 text-sm font-sans font-medium">Your Curated Selection</p>
+                  <p className="text-emerald-100 text-sm font-sans font-medium">Your Featured Selection</p>
                 </div>
               </div>
               
